@@ -2,9 +2,9 @@ steps:
   - name: build
     image: alpine:3.22
     commands:
-      - echo "This is the build step"
+      - echo "This is the build2222 step"
       - echo "binary-data-123" > executable
-  
+
   - name: a-test-step-go
     image: golang:1.25-alpine
     commands:
