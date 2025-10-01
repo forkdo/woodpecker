@@ -3,7 +3,7 @@ steps:
     image: alpine:3.22
     commands:
       - echo "This is the b111uild step"
-      - echo "binary-data-123" > executable
+      - echo "binary-data-111123" > executable
 
   - name: a-test-step-go
     image: golang:1.25-alpine
