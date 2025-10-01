@@ -5,11 +5,11 @@ steps:
   info:
     image: docker.io/alpine:latest
     commands:
-      - echo "Woodpecker CI 触发成功"
-      - echo "事件类型: ${CI_PIPELINE_EVENT}"
-      - echo "分支: ${CI_COMMIT_BRANCH}"
-      - echo "提交: ${CI_COMMIT_SHA}"
-      - echo "仓库: ${CI_REPO}"
+      - echo "Woodpecker CI triggered successfully"
+      - echo "Event type - ${CI_PIPELINE_EVENT}"
+      - echo "Branch - ${CI_COMMIT_BRANCH}"
+      - echo "Commit - ${CI_COMMIT_SHA}"
+      - echo "Repository - ${CI_REPO}"
     when:
       - event: [push, pull_request, tag, manual]
 
@@ -17,6 +17,6 @@ steps:
     image: docker.io/golang:1.25
     commands:
       - go version
-      - echo "基础测试完成"
+      - echo "Basic test completed"
     when:
       - event: [push, pull_request, manual]
