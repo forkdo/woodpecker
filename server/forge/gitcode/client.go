@@ -376,7 +376,9 @@ func (c *GitCodeClient) GetBranches(ctx context.Context, owner, repo string) ([]
 
 // GetBranch 获取分支信息
 func (c *GitCodeClient) GetBranch(ctx context.Context, owner, repo, branch string) (*Branch, error) {
-	endpoint := fmt.Sprintf("/repos/%s/%s/branches/%s", owner, repo, branch)
+	// 只对分支名称进行 URL 编码以处理包含斜杠的分支名
+	encodedBranch := url.QueryEscape(branch)
+	endpoint := fmt.Sprintf("/repos/%s/%s/branches/%s", owner, repo, encodedBranch)
 	var branchInfo Branch
 	err := c.get(ctx, endpoint, &branchInfo)
 	return &branchInfo, err
@@ -392,7 +394,7 @@ func (c *GitCodeClient) GetPullRequests(ctx context.Context, owner, repo string)
 
 // GetFileContent 获取文件内容
 func (c *GitCodeClient) GetFileContent(ctx context.Context, owner, repo, path, ref string) ([]byte, error) {
-	// GitCode 使用不同的端点获取文件内容
+	// GitCode 使用简单的 raw 端点获取文件内容
 	endpoint := fmt.Sprintf("/repos/%s/%s/raw/%s", owner, repo, path)
 	if ref != "" {
 		endpoint += "?ref=" + url.QueryEscape(ref)

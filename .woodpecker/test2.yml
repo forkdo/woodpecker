@@ -1,0 +1,16 @@
+steps:
+  - name: build
+    image: alpine:3.22
+    commands:
+      - echo "This is the build step"
+      - echo "binary-data-123" > executable
+  
+  - name: a-test-step-go
+    image: golang:1.25-alpine
+    commands:
+      - echo $$KEY
+      - pwd
+      - ls
+      - go build -o app main.go
+      - ./app
+

@@ -231,10 +231,14 @@ func (c *GitCode) File(ctx context.Context, u *model.User, r *model.Repo, b *mod
 	// 确定要使用的 commit SHA 或分支名
 	ref := b.Commit
 	if ref == "" {
-		// 如果没有指定 commit，使用默认分支
-		ref = r.Branch
+		// 如果没有指定 commit，使用流水线的分支
+		ref = b.Branch
 		if ref == "" {
-			ref = "main" // 默认分支
+			// 如果流水线也没有分支信息，使用仓库的默认分支
+			ref = r.Branch
+			if ref == "" {
+				ref = "main" // 默认分支
+			}
 		}
 	}
 
@@ -254,31 +258,30 @@ func (c *GitCode) Dir(ctx context.Context, u *model.User, r *model.Repo, b *mode
 	// 确定要使用的 commit SHA
 	commitSHA := b.Commit
 	if commitSHA == "" {
-		// 如果没有指定 commit，使用默认分支
-		branchName := r.Branch
+		// 如果没有指定 commit，使用流水线的分支
+		branchName := b.Branch
 		if branchName == "" {
-			branchName = "main" // 默认分支
+			// 如果流水线也没有分支信息，使用仓库的默认分支
+			branchName = r.Branch
+			if branchName == "" {
+				branchName = "main" // 默认分支
+			}
 		}
 
 		branch, err := client.GetBranch(ctx, r.Owner, r.Name, branchName)
 		if err != nil {
 			log.Debug().Err(err).Msgf("GitCode: Failed to get branch %s for %s/%s", branchName, r.Owner, r.Name)
-			return []*forge_types.FileMeta{}, nil
+			return nil, errors.Join(err, &forge_types.ErrConfigNotFound{Configs: []string{f}})
 		}
 		commitSHA = branch.Commit.ID
 	}
 
-	// 使用 commit SHA 获取目录树（递归获取）
+	// 使用 commit SHA 获取目录树（递归获取以包含子目录文件）
 	tree, err := client.GetTree(ctx, r.Owner, r.Name, commitSHA, true)
 	if err != nil {
 		log.Debug().Err(err).Msgf("GitCode: Failed to get tree for %s/%s at %s", r.Owner, r.Name, commitSHA)
-		// 如果获取树失败，尝试直接获取文件内容
-		// 对于手动触发的流水线，我们可以返回空的文件列表，让 Woodpecker 使用默认配置
-		log.Debug().Msgf("GitCode: Returning empty file list for manual pipeline trigger")
-		return []*forge_types.FileMeta{}, nil
+		return nil, errors.Join(err, &forge_types.ErrConfigNotFound{Configs: []string{f}})
 	}
-
-	var files []*forge_types.FileMeta
 
 	// 标准化目录路径
 	targetDir := strings.TrimPrefix(f, "/")
@@ -286,51 +289,53 @@ func (c *GitCode) Dir(ctx context.Context, u *model.User, r *model.Repo, b *mode
 		targetDir += "/"
 	}
 
-	for _, entry := range tree.Tree {
-		// 只处理文件类型
-		if entry.Type != "blob" {
-			continue
-		}
+	var files []*forge_types.FileMeta
 
-		// 检查文件是否在目标目录中
-		if targetDir == "" {
-			// 根目录：只要文件不在子目录中
-			if !strings.Contains(entry.Path, "/") {
-				// 获取文件内容
-				data, err := client.GetFileContent(ctx, r.Owner, r.Name, entry.Path, commitSHA)
+	// 如果是根目录，直接查找根级别的文件
+	if targetDir == "" {
+		for _, entry := range tree.Tree {
+			if entry.Type == "blob" && !strings.Contains(entry.Path, "/") {
+				content, err := c.File(ctx, u, r, b, entry.Path)
 				if err != nil {
-					log.Debug().Err(err).Msgf("GitCode: Failed to get file content for %s", entry.Path)
-					continue
+					if errors.Is(err, &forge_types.ErrConfigNotFound{}) {
+						log.Debug().Err(err).Msgf("GitCode: File reported in tree but not found: %s", entry.Path)
+						continue
+					}
+					return nil, err
 				}
 
 				files = append(files, &forge_types.FileMeta{
 					Name: entry.Path,
-					Data: data,
+					Data: content,
 				})
 			}
-		} else {
-			// 指定目录：文件路径必须以目标目录开头，且不在更深的子目录中
-			if strings.HasPrefix(entry.Path, targetDir) {
+		}
+	} else {
+		// 查找指定目录下的文件
+		for _, entry := range tree.Tree {
+			if entry.Type == "blob" && strings.HasPrefix(entry.Path, targetDir) {
 				relativePath := strings.TrimPrefix(entry.Path, targetDir)
 				// 确保文件直接在目标目录中，不在子目录中
 				if !strings.Contains(relativePath, "/") {
-					// 获取文件内容
-					data, err := client.GetFileContent(ctx, r.Owner, r.Name, entry.Path, commitSHA)
+					content, err := c.File(ctx, u, r, b, entry.Path)
 					if err != nil {
-						log.Debug().Err(err).Msgf("GitCode: Failed to get file content for %s", entry.Path)
-						continue
+						if errors.Is(err, &forge_types.ErrConfigNotFound{}) {
+							log.Debug().Err(err).Msgf("GitCode: File reported in tree but not found: %s", entry.Path)
+							continue
+						}
+						return nil, err
 					}
 
 					files = append(files, &forge_types.FileMeta{
 						Name: entry.Path,
-						Data: data,
+						Data: content,
 					})
 				}
 			}
 		}
 	}
 
-	// log.Debug().Msgf("GitCode: Found %d files in directory %s for repo %s", len(files), f, r.FullName)
+	log.Debug().Msgf("GitCode: Found %d files in directory %s for repo %s", len(files), f, r.FullName)
 	return files, nil
 }
 

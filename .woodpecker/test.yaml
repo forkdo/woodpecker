@@ -1,22 +1,16 @@
-when:
-  - event: [push, pull_request, tag, manual]
-
 steps:
-  info:
-    image: docker.io/alpine:latest
+  - name: build
+    image: alpine:3.22
     commands:
-      - echo "Woodpecker CI triggered successfully"
-      - echo "Event type - ${CI_PIPELINE_EVENT}"
-      - echo "Branch - ${CI_COMMIT_BRANCH}"
-      - echo "Commit - ${CI_COMMIT_SHA}"
-      - echo "Repository - ${CI_REPO}"
-    when:
-      - event: [push, pull_request, tag, manual]
+      - echo "This is the build step"
+      - echo "binary-data-123" > executable
+  
+  - name: a-test-step-go
+    image: golang:1.25-alpine
+    commands:
+      - echo $$KEY
+      - pwd
+      - ls
+      - go build -o app main.go
+      - ./app
 
-  test-basic:
-    image: docker.io/golang:1.25
-    commands:
-      - go version
-      - echo "Basic test completed"
-    when:
-      - event: [push, pull_request, manual]

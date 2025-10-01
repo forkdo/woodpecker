@@ -1,0 +1,22 @@
+when:
+  - event: [push, pull_request, tag, manual]
+
+steps:
+  info:
+    image: docker.io/alpine:latest
+    commands:
+      - echo "Woodpecker CI triggered successfully"
+      - echo "Event type - ${CI_PIPELINE_EVENT}"
+      - echo "Branch - ${CI_COMMIT_BRANCH}"
+      - echo "Commit - ${CI_COMMIT_SHA}"
+      - echo "Repository - ${CI_REPO}"
+    when:
+      - event: [push, pull_request, tag, manual]
+
+  test-basic:
+    image: docker.io/golang:1.25
+    commands:
+      - go version
+      - echo "Basic test completed"
+    when:
+      - event: [push, pull_request, manual]
