@@ -1,13 +1,13 @@
 variables:
-  - &golang_image 'docker.io/golang:1.25'
-  - &node_image 'docker.io/node:23-alpine'
-  - &xgo_image 'docker.io/techknowlogick/xgo:go-1.25.x'
-  - &buildx_plugin 'docker.io/woodpeckerci/plugin-docker-buildx:6.0.3'
-  - &platforms_release 'linux/arm/v6,linux/arm/v7,linux/arm64/v8,linux/386,linux/amd64,linux/ppc64le,linux/riscv64,linux/s390x,freebsd/arm64,freebsd/amd64,openbsd/arm64,openbsd/amd64'
-  - &platforms_server 'linux/arm/v7,linux/arm64/v8,linux/amd64,linux/ppc64le,linux/riscv64'
-  - &platforms_preview 'linux/amd64'
-  - &platforms_alpine 'linux/arm/v6,linux/arm/v7,linux/arm64/v8,linux/amd64,linux/ppc64le'
-  - &build_args 'CI_COMMIT_SHA=${CI_COMMIT_SHA},CI_COMMIT_BRANCH=${CI_COMMIT_BRANCH},CI_COMMIT_TAG=${CI_COMMIT_TAG}'
+  - &golang_image "docker.io/golang:1.25"
+  - &node_image "docker.io/node:23-alpine"
+  - &xgo_image "docker.io/techknowlogick/xgo:go-1.25.x"
+  - &buildx_plugin "docker.io/woodpeckerci/plugin-docker-buildx:6.0.3"
+  - &platforms_release "linux/arm/v6,linux/arm/v7,linux/arm64/v8,linux/386,linux/amd64,linux/ppc64le,linux/riscv64,linux/s390x,freebsd/arm64,freebsd/amd64,openbsd/arm64,openbsd/amd64"
+  - &platforms_server "linux/arm/v7,linux/arm64/v8,linux/amd64,linux/ppc64le,linux/riscv64"
+  - &platforms_preview "linux/amd64"
+  - &platforms_alpine "linux/arm/v6,linux/arm/v7,linux/arm64/v8,linux/amd64,linux/ppc64le"
+  - &build_args "CI_COMMIT_SHA=${CI_COMMIT_SHA},CI_COMMIT_BRANCH=${CI_COMMIT_BRANCH},CI_COMMIT_TAG=${CI_COMMIT_TAG}"
 
   # cspell:words woodpeckerbot netgo
 
@@ -19,28 +19,28 @@ variables:
           from_secret: docker_password
       # Additional Quay.IO login
       - registry: https://quay.io
-        username: 'woodpeckerci+wp_ci'
+        username: "woodpeckerci+wp_ci"
         password:
           from_secret: QUAY_IO_TOKEN
-  - &publish_repos_server 'woodpeckerci/woodpecker-server,quay.io/woodpeckerci/woodpecker-server'
-  - &publish_repos_agent 'woodpeckerci/woodpecker-agent,quay.io/woodpeckerci/woodpecker-agent'
-  - &publish_repos_cli 'woodpeckerci/woodpecker-cli,quay.io/woodpeckerci/woodpecker-cli'
+  - &publish_repos_server "woodpeckerci/woodpecker-server,quay.io/woodpeckerci/woodpecker-server"
+  - &publish_repos_agent "woodpeckerci/woodpecker-agent,quay.io/woodpeckerci/woodpecker-agent"
+  - &publish_repos_cli "woodpeckerci/woodpecker-cli,quay.io/woodpeckerci/woodpecker-cli"
   - path: &when_path # web source code
-      - 'web/**'
+      - "web/**"
       # api source code
-      - 'server/api/**'
+      - "server/api/**"
       # go source code
-      - '**/*.go'
-      - 'go.*'
+      - "**/*.go"
+      - "go.*"
       # schema changes
-      - 'pipeline/schema/**'
+      - "pipeline/schema/**"
       # Dockerfile changes
-      - 'docker/**'
+      - "docker/**"
       # pipeline config changes
-      - '.woodpecker/docker.yaml'
+      - ".woodpecker/docker.yaml"
 
 when:
-  - event: [pull_request, tag]
+  - event: [pull_request, tag, manual]
   - event: push
     branch: ${CI_REPO_DEFAULT_BRANCH}
     path: *when_path
@@ -158,7 +158,7 @@ steps:
       repo: *publish_repos_server
       dockerfile: docker/Dockerfile.server.multiarch.rootless
       platforms: *platforms_server
-      tag: [next, 'next-${CI_COMMIT_SHA:0:10}']
+      tag: [next, "next-${CI_COMMIT_SHA:0:10}"]
       logins: *publish_logins
     when: &when-publish-next
       branch: ${CI_REPO_DEFAULT_BRANCH}
@@ -173,7 +173,7 @@ steps:
       repo: *publish_repos_server
       dockerfile: docker/Dockerfile.server.alpine.multiarch.rootless
       platforms: *platforms_alpine
-      tag: [next-alpine, 'next-${CI_COMMIT_SHA:0:10}-alpine']
+      tag: [next-alpine, "next-${CI_COMMIT_SHA:0:10}-alpine"]
       logins: *publish_logins
     when: *when-publish-next
 
@@ -185,7 +185,7 @@ steps:
       repo: *publish_repos_server
       dockerfile: docker/Dockerfile.server.multiarch.rootless
       platforms: *platforms_server
-      tag: ['${CI_COMMIT_TAG%%.*}', '${CI_COMMIT_TAG%.*}', '${CI_COMMIT_TAG}']
+      tag: ["${CI_COMMIT_TAG%%.*}", "${CI_COMMIT_TAG%.*}", "${CI_COMMIT_TAG}"]
       logins: *publish_logins
     when: &when-release
       event: tag
@@ -198,7 +198,12 @@ steps:
       repo: *publish_repos_server
       dockerfile: docker/Dockerfile.server.alpine.multiarch.rootless
       platforms: *platforms_alpine
-      tag: ['${CI_COMMIT_TAG%%.*}-alpine', '${CI_COMMIT_TAG%.*}-alpine', '${CI_COMMIT_TAG}-alpine']
+      tag:
+        [
+          "${CI_COMMIT_TAG%%.*}-alpine",
+          "${CI_COMMIT_TAG%.*}-alpine",
+          "${CI_COMMIT_TAG}-alpine",
+        ]
       logins: *publish_logins
     when: *when-release
 
@@ -244,7 +249,7 @@ steps:
       dockerfile: docker/Dockerfile.agent.multiarch
       platforms: *platforms_release
       buildkit_oci_max_parallelism: 6
-      tag: [next, 'next-${CI_COMMIT_SHA:0:10}']
+      tag: [next, "next-${CI_COMMIT_SHA:0:10}"]
       logins: *publish_logins
       build_args: *build_args
     when:
@@ -263,7 +268,7 @@ steps:
       repo: *publish_repos_agent
       dockerfile: docker/Dockerfile.agent.alpine.multiarch
       platforms: *platforms_alpine
-      tag: [next-alpine, 'next-${CI_COMMIT_SHA:0:10}-alpine']
+      tag: [next-alpine, "next-${CI_COMMIT_SHA:0:10}-alpine"]
       logins: *publish_logins
       build_args: *build_args
     when: *when-publish-next
@@ -280,7 +285,7 @@ steps:
       dockerfile: docker/Dockerfile.agent.multiarch
       platforms: *platforms_release
       buildkit_oci_max_parallelism: 6
-      tag: ['${CI_COMMIT_TAG%%.*}', '${CI_COMMIT_TAG%.*}', '${CI_COMMIT_TAG}']
+      tag: ["${CI_COMMIT_TAG%%.*}", "${CI_COMMIT_TAG%.*}", "${CI_COMMIT_TAG}"]
       logins: *publish_logins
       build_args: *build_args
     when: *when-release
@@ -296,7 +301,12 @@ steps:
       repo: *publish_repos_agent
       dockerfile: docker/Dockerfile.agent.alpine.multiarch
       platforms: *platforms_alpine
-      tag: ['${CI_COMMIT_TAG%%.*}-alpine', '${CI_COMMIT_TAG%.*}-alpine', '${CI_COMMIT_TAG}-alpine']
+      tag:
+        [
+          "${CI_COMMIT_TAG%%.*}-alpine",
+          "${CI_COMMIT_TAG%.*}-alpine",
+          "${CI_COMMIT_TAG}-alpine",
+        ]
       logins: *publish_logins
       build_args: *build_args
     when: *when-release
@@ -330,7 +340,7 @@ steps:
       dockerfile: docker/Dockerfile.cli.multiarch.rootless
       platforms: *platforms_release
       buildkit_oci_max_parallelism: 6
-      tag: [next, 'next-${CI_COMMIT_SHA:0:10}']
+      tag: [next, "next-${CI_COMMIT_SHA:0:10}"]
       logins: *publish_logins
       build_args: *build_args
     when: *when-publish-next
@@ -346,7 +356,7 @@ steps:
       repo: *publish_repos_cli
       dockerfile: docker/Dockerfile.cli.alpine.multiarch.rootless
       platforms: *platforms_alpine
-      tag: [next-alpine, 'next-${CI_COMMIT_SHA:0:10}-alpine']
+      tag: [next-alpine, "next-${CI_COMMIT_SHA:0:10}-alpine"]
       logins: *publish_logins
       build_args: *build_args
     when: *when-publish-next
@@ -363,7 +373,7 @@ steps:
       dockerfile: docker/Dockerfile.cli.multiarch.rootless
       platforms: *platforms_release
       buildkit_oci_max_parallelism: 6
-      tag: ['${CI_COMMIT_TAG%%.*}', '${CI_COMMIT_TAG%.*}', '${CI_COMMIT_TAG}']
+      tag: ["${CI_COMMIT_TAG%%.*}", "${CI_COMMIT_TAG%.*}", "${CI_COMMIT_TAG}"]
       logins: *publish_logins
       build_args: *build_args
     when: *when-release
@@ -379,7 +389,12 @@ steps:
       repo: *publish_repos_cli
       dockerfile: docker/Dockerfile.cli.alpine.multiarch.rootless
       platforms: *platforms_alpine
-      tag: ['${CI_COMMIT_TAG%%.*}-alpine', '${CI_COMMIT_TAG%.*}-alpine', '${CI_COMMIT_TAG}-alpine']
+      tag:
+        [
+          "${CI_COMMIT_TAG%%.*}-alpine",
+          "${CI_COMMIT_TAG%.*}-alpine",
+          "${CI_COMMIT_TAG}-alpine",
+        ]
       logins: *publish_logins
       build_args: *build_args
     when: *when-release
